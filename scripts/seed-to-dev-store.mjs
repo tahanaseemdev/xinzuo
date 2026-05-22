@@ -161,6 +161,19 @@ if (FULL) {
 }
 const articlesToCreate = FULL ? seed.articles : seed.articles.slice(0, SLIM_ARTICLES);
 
+// Map page handles to template suffixes by scanning templates/page.<suffix>.json.
+// Without this, custom-template pages (bundle-builder, reviews, faqs, contact, etc.)
+// fall through to the default templates/page.json — which renders an empty title-only
+// page even though their dedicated section markup exists in the theme.
+const pageTemplateSuffixes = new Set();
+const templatesDir = path.join(process.cwd(), 'templates');
+if (existsSync(templatesDir)) {
+  for (const file of readdirSync(templatesDir)) {
+    const match = file.match(/^page\.([\w-]+)\.json$/);
+    if (match) pageTemplateSuffixes.add(match[1]);
+  }
+}
+
 console.log(`\n${WRITE ? '✓ WRITE' : 'DRY-RUN'} → ${hostname}`);
 console.log(`Mode: ${FULL ? 'FULL' : 'SLIM'}`);
 console.log(`Plan: ${productsToCreate.length} products + ${seed.collections.length} collections + ${seed.pages.length} pages + ${articlesToCreate.length} articles`);
@@ -353,10 +366,18 @@ if (WRITE) {
 } else created.collections = seed.collections.length;
 
 // --- PAGES (parallel) ---
+const pagesWithTemplate = seed.pages.filter((p) => pageTemplateSuffixes.has(p.handle));
 console.log(`\n=== Pages (${seed.pages.length}) ===`);
+if (pagesWithTemplate.length > 0) {
+  console.log(`  ${pagesWithTemplate.length} page(s) will use custom templates: ${pagesWithTemplate.map((p) => p.handle).join(', ')}`);
+}
 if (WRITE) {
   const res = await pool(seed.pages, async (p) => {
-    await api('POST', 'pages.json', { page: { title: p.title, handle: p.handle, body_html: p.body_html, published: true } });
+    const page = { title: p.title, handle: p.handle, body_html: p.body_html, published: true };
+    if (pageTemplateSuffixes.has(p.handle)) {
+      page.template_suffix = p.handle;
+    }
+    await api('POST', 'pages.json', { page });
   });
   created.pages = res.ok;
   console.log(`  ${res.ok} created, ${res.fail} failed`);
