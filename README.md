@@ -20,6 +20,7 @@ A sanitised, single-command clone of [xinzuo.com.au](https://xinzuo.com.au) runn
       - `read_products`, `write_products`
       - `read_themes`, `write_themes`
       - `read_content`, `write_content`
+      - `read_online_store_navigation`, `write_online_store_navigation`
    5. **Save** → **Install app** → **Reveal token once** → copy the value starting `shpat_…` (you will only see it once — paste it somewhere safe immediately).
 4. Note your store URL — it ends in `.myshopify.com` (visible in the admin URL bar).
 
@@ -129,7 +130,8 @@ node scripts/push-theme.mjs --write           # theme only
 ## Troubleshooting
 
 - **"REFUSED: store URL must end in *.myshopify.com"** — you put your custom domain in `.env`. Use the `*.myshopify.com` URL instead.
-- **401 on first request** — your token is wrong or you didn't tick all six scopes. Re-check step A.3.
+- **401 on first request** — your token is wrong or you didn't tick all eight scopes. Re-check step A.3.
+- **"Navigation Menu skipped — missing write_online_store_navigation scope"** — add the navigation scopes in step A.3.iv, re-install the app, then run `node scripts/fix-navigation.mjs --write` to patch an already-seeded store.
 - **Some images don't render on the homepage** — wait a minute and reload; Shopify processes uploaded files asynchronously after the script completes.
 - **Bundle Builder page is empty** — that's intentional. It's one of the things you could fix.
 

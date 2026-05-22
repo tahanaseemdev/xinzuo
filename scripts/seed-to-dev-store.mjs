@@ -17,6 +17,7 @@
 
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { MENU_HANDLE, MENU_TITLE, MENU_ITEMS, toMenuItemInput, countItems } from './lib/menu-structure.mjs';
 
 const WRITE = process.argv.includes('--write');
 const FULL = process.argv.includes('--full');
@@ -453,6 +454,63 @@ if (WRITE) {
   created.articles = res.ok;
   console.log(`  ${res.ok} created, ${res.fail} failed`);
 } else { created.blogs = seed.blogs.length; created.articles = articlesToCreate.length; }
+
+// --- NAVIGATION MENU ---
+// The header section references a menu named "main-menu-restructured" by handle.
+// Menus live in the store (Online Store > Navigation), not in the theme, so we
+// create it here via the GraphQL Admin API. Requires the token to have the
+// write_online_store_navigation scope; if it's missing, we warn and skip.
+console.log(`\n=== Navigation Menu (${countItems(MENU_ITEMS)} items) ===`);
+if (WRITE) {
+	async function navGql(query, variables) {
+		const r = await fetch(`${BASE}/admin/api/2024-10/graphql.json`, {
+			method: 'POST',
+			headers: { 'X-Shopify-Access-Token': TOKEN, 'Content-Type': 'application/json' },
+			body: JSON.stringify({ query, variables }),
+		});
+		const text = await r.text();
+		if (!r.ok) throw new Error(`graphql ${r.status}: ${text.slice(0, 300)}`);
+		return JSON.parse(text);
+	}
+	try {
+		const list = await navGql(`query { menus(first: 50) { edges { node { id handle } } } }`);
+		if (list.errors) {
+			const scopeMissing = JSON.stringify(list.errors).includes('ACCESS_DENIED') || JSON.stringify(list.errors).includes('access_denied');
+			if (scopeMissing) {
+				console.log(`  ⚠ Skipped — token is missing the write_online_store_navigation scope.`);
+				console.log(`    Add it in admin → Develop apps → your app → Configure Admin API scopes,`);
+				console.log(`    re-install the app, then run:  node scripts/fix-navigation.mjs --write`);
+			} else {
+				console.log(`  ⚠ Skipped — GraphQL error: ${JSON.stringify(list.errors).slice(0, 200)}`);
+			}
+		} else {
+			const existing = list.data.menus.edges.find((edge) => edge.node.handle === MENU_HANDLE);
+			if (existing) {
+				console.log(`  Menu "${MENU_HANDLE}" already exists — leaving it untouched.`);
+				console.log(`  (Run: node scripts/fix-navigation.mjs --write --replace  to overwrite.)`);
+			} else {
+				const create = await navGql(
+					`mutation($title: String!, $handle: String!, $items: [MenuItemCreateInput!]!) {
+						menuCreate(title: $title, handle: $handle, items: $items) {
+							menu { id handle }
+							userErrors { field message code }
+						}
+					}`,
+					{ title: MENU_TITLE, handle: MENU_HANDLE, items: MENU_ITEMS.map(toMenuItemInput) },
+				);
+				if (create.errors) throw new Error(JSON.stringify(create.errors));
+				const userErrors = create.data.menuCreate.userErrors;
+				if (userErrors.length > 0) throw new Error(`menuCreate: ${JSON.stringify(userErrors)}`);
+				created.menu = 1;
+				console.log(`  ✓ Created menu "${MENU_HANDLE}" (${countItems(MENU_ITEMS)} items)`);
+			}
+		}
+	} catch (error) {
+		console.log(`  ⚠ Skipped — ${error.message.slice(0, 200)}`);
+	}
+} else {
+	console.log(`  Will create "${MENU_HANDLE}" with ${countItems(MENU_ITEMS)} items (needs write_online_store_navigation scope)`);
+}
 
 const elapsed = Math.round((Date.now() - startedAt) / 1000);
 console.log(`\n=== Summary (${elapsed}s) ===`);
