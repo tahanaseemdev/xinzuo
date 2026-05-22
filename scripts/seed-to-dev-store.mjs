@@ -174,6 +174,21 @@ if (existsSync(templatesDir)) {
   }
 }
 
+// Maps custom (manual) series collection handle → the product tag that signals
+// membership. Smart series collections auto-populate by title rules, so they
+// don't need entries here. Without this mapping, the 8 manual series collections
+// are seeded empty and the Bundle Builder shows only ~5 products under "All".
+const SERIES_HANDLE_TO_TAG = {
+  'xinzuo-mo-series-knives': 'series:mo',
+  'xinzuo-lan-series-knives': 'series:lan',
+  'hezhen-supreme-series-knives': 'series:supreme',
+  'hezhen-retro-series-knives': 'series:retro',
+  'b27-yi-series': 'series:yi',
+  'b30-master-series': 'series:master',
+  'x08-ji-series': 'series:ji',
+  'x020-pin-series': 'series:pin',
+};
+
 console.log(`\n${WRITE ? '✓ WRITE' : 'DRY-RUN'} → ${hostname}`);
 console.log(`Mode: ${FULL ? 'FULL' : 'SLIM'}`);
 console.log(`Plan: ${productsToCreate.length} products + ${seed.collections.length} collections + ${seed.pages.length} pages + ${articlesToCreate.length} articles`);
@@ -335,22 +350,25 @@ if (existsSync(mediaManifestPath) && existsSync(mediaDir)) {
 }
 
 // --- PRODUCTS (parallel) ---
+const productIdByHandle = new Map();
 console.log(`\n=== Products (${productsToCreate.length}) ===`);
 if (WRITE) {
   const res = await pool(productsToCreate, async (p) => {
-    await api('POST', 'products.json', {
+    const resp = await api('POST', 'products.json', {
       product: {
         title: p.title, body_html: p.body_html, handle: p.handle,
         product_type: p.product_type, vendor: p.vendor, tags: p.tags,
         options: p.options, images: p.images, variants: p.variants,
       },
     });
+    if (resp?.product?.id) productIdByHandle.set(p.handle, resp.product.id);
   });
   created.products = res.ok;
   console.log(`  ${res.ok} created, ${res.fail} failed`);
 } else created.products = productsToCreate.length;
 
 // --- COLLECTIONS (parallel) ---
+const collectionIdByHandle = new Map();
 console.log(`\n=== Collections (${seed.collections.length}) ===`);
 if (WRITE) {
   const res = await pool(seed.collections, async (c) => {
@@ -359,11 +377,36 @@ if (WRITE) {
     const body = c.type === 'smart'
       ? { [key]: { title: c.title, handle: c.handle, body_html: c.body_html, sort_order: c.sort_order, image: c.image, disjunctive: c.disjunctive, rules: c.rules } }
       : { [key]: { title: c.title, handle: c.handle, body_html: c.body_html, sort_order: c.sort_order, image: c.image } };
-    await api('POST', endpoint, body);
+    const resp = await api('POST', endpoint, body);
+    const createdCollection = resp?.smart_collection ?? resp?.custom_collection;
+    if (createdCollection?.id) collectionIdByHandle.set(c.handle, createdCollection.id);
   });
   created.collections = res.ok;
   console.log(`  ${res.ok} created, ${res.fail} failed`);
 } else created.collections = seed.collections.length;
+
+// --- SERIES COLLECTS (link products → manual series collections by tag) ---
+// Smart series collections auto-populate by title rules. Manual ones don't, so
+// we read each product's tags and post a Collect for every match.
+const plannedCollects = [];
+for (const product of productsToCreate) {
+  const productId = productIdByHandle.get(product.handle);
+  if (!productId) continue;
+  const tags = (product.tags || '').split(',').map((tag) => tag.trim().toLowerCase());
+  for (const [collectionHandle, requiredTag] of Object.entries(SERIES_HANDLE_TO_TAG)) {
+    if (!tags.includes(requiredTag)) continue;
+    const collectionId = collectionIdByHandle.get(collectionHandle);
+    if (!collectionId) continue;
+    plannedCollects.push({ productId, collectionId, collectionHandle });
+  }
+}
+console.log(`\n=== Series Collects (${plannedCollects.length}) ===`);
+if (WRITE && plannedCollects.length > 0) {
+  const res = await pool(plannedCollects, async (collect) => {
+    await api('POST', 'collects.json', { collect: { product_id: collect.productId, collection_id: collect.collectionId } });
+  });
+  console.log(`  ${res.ok} created, ${res.fail} failed`);
+}
 
 // --- PAGES (parallel) ---
 const pagesWithTemplate = seed.pages.filter((p) => pageTemplateSuffixes.has(p.handle));
