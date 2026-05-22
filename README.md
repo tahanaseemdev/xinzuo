@@ -1,163 +1,46 @@
-# Xinzuo Shopify clone — TYICDI hiring task
+# Xinzuo Shopify clone — TYICDI hiring task submission
 
-A sanitised, single-command clone of [xinzuo.com.au](https://xinzuo.com.au) running on your **own** free Shopify dev store: real Liquid theme, ~50 sample products (the ones the homepage actually references, plus backfill), 68 collections, 17 pages, 5 articles, and 162 optimised images. Your 2-hour timed window starts when you tick the commit gate on the [hiring portal](https://apply.toldyouicoulddoit.com). Setup below does **not** count against the timer — do it ahead of time.
+> Submission by **Taha Naseem**
 
-**Measured script time: under 5 minutes** (plus 10–15 min for first-time Shopify Partners signup if you've never used it — that part is one-time).
+## 🔗 Quick links
 
----
-
-## Setup — copy and paste, top to bottom
-
-### A. One-time Shopify side (10–15 min if you've never done this)
-
-1. **Create a Shopify Partner account** → <https://www.shopify.com/partners/signup> (free, no card, instant)
-2. **Make a development store**: Partner dashboard → **Stores** → **Add store** → **Create development store** → pick **"Create a store to test and build"** → any name will do.
-3. **Generate an Admin API token** inside that new dev store:
-   1. Open the dev store admin (**View store** button on the Partner dashboard, then **Online Store**)
-   2. **Settings → Apps and sales channels → Develop apps** → **Allow custom app development** (confirm)
-   3. **Create an app** → name it `seed` (anything works)
-   4. **Configure Admin API scopes** → tick exactly these (and nothing else):
-      - `read_products`, `write_products`
-      - `read_themes`, `write_themes`
-      - `read_content`, `write_content`
-      - `read_online_store_navigation`, `write_online_store_navigation`
-   5. **Save** → **Install app** → **Reveal token once** → copy the value starting `shpat_…` (you will only see it once — paste it somewhere safe immediately).
-4. Note your store URL — it ends in `.myshopify.com` (visible in the admin URL bar).
-
-### B. Every-time setup (~5 min of script time)
-
-> Prerequisites: Node 18+ and git already installed.
-
-```bash
-# 1. Clone (4s)
-git clone https://github.com/dintyo/xinzuo-theme-snapshot.git
-cd xinzuo-theme-snapshot
-
-# 2. Copy the env template
-#    macOS / Linux / Git Bash:
-cp .env.example .env
-#    Windows cmd / PowerShell (run from the repo root):
-#    copy .env.example .env
-#
-#    Then open .env in any text editor and replace the two placeholder values
-#    with your store URL and token. Save as plain UTF-8 (no BOM) if on Windows.
-
-# 3. Run it (~4.5 min)
-node scripts/setup.mjs --write
-```
-
-### C. View your store
-
-When the script finishes it prints `Visit your store: https://your-store.myshopify.com`. Open that — you'll hit a password page (Shopify default for unopened dev stores). The password is shown in your admin under **Online Store → Preferences → "Restrict access" / Password page**, or just disable the toggle to skip it entirely.
+- **🎥 Loom walkthrough (3 min):** <https://www.loom.com/share/a98135c28ebc4f9aa0bb6d5c48f900b1>
+- **🛒 Live dev store:** <https://xinzuo-o3luseto.myshopify.com/> · **password:** `123`
+- **📦 Repo:** <https://github.com/tahanaseemdev/xinzuo>
 
 ---
 
-## The task — pick the ONE highest-impact thing you'd fix
+## Before / After
 
-The clone is intentionally imperfect — it mirrors a real production-shaped store with real production-shaped issues. **Find the thing you'd ship if you owned this codebase**, then ship it.
+**Before** — Bundle Builder page was completely blank, and the navbar had no links:
 
-> The point isn't to fix everything. It's to demonstrate your eye for **what matters** and your ability to **execute cleanly under time pressure**.
+![Before](https://i.ibb.co/zD4sFf0/before.png)
 
-### Some places worth looking (not a checklist — pick what you think is highest impact)
+**After** — Bundle Builder is fully populated with all series, all products selectable, and the navbar has 9 top-level items linking to real collections and pages:
 
-- **Bundle Builder** is currently a dead page (`/pages/bundle-builder`). The live one at <https://xinzuo.com.au/pages/bundle-builder> shows what it should look like — tabbed series selector, sticky cart, tiered discounts. Could you rebuild it? Or improve on it?
-- **Performance**: Lighthouse the homepage and a PDP. Big easy wins around image preloading, render-blocking JS, the Swiper carousels, font loading.
-- **Cart drawer**: open it, add a product, remove one, change qty. Is the UX clean? Mobile? Edge cases (empty state, qty=0)?
-- **Navbar / header**: mobile menu behaviour, focus traps, dropdown delays, sticky behaviour on scroll.
-- **PDP** (`/products/zhen-xz05-series-8-inch-chef-knife` is a good one): variant selector logic, gallery thumbnails, schema markup, "Add to cart" feedback.
-- **Collection page** (`/collections/all`): filter UX, sort options, mobile layout, empty states, perceived speed.
-- **Accessibility**: keyboard nav, screen-reader labels, contrast on the dark theme, focus rings.
-- **SEO / structured data**: missing schemas, broken canonicals, meta titles, OG images.
-- **Conversion**: trust signals, social proof placement, urgency, abandoned-cart hooks.
-- **Anywhere else you spot a real issue** — copy, alignment, broken images, dead links, a typo in the FAQ, anything.
-
-### What to submit
-
-A **public** GitHub repo with **at least 3 commits inside your 2-hour window**, containing:
-
-1. Your fix — edited Liquid/CSS/JS in the original paths (so we can diff cleanly against this repo)
-2. `before.png` — screenshot of the issue
-3. `after.png` — screenshot of your fix
-4. `NOTE.md` — markdown with these headings:
-   ```markdown
-   ## What I picked
-   ## Why it's the highest-impact thing here
-   ## What I did
-   ## What I'd do next
-   ```
-5. Loom URL (max 3 min, face + screen, walking through the change) in your repo's `README.md`
-
-Submit your repo + Loom + `NOTE.md` summary on the [hiring portal](https://apply.toldyouicoulddoit.com).
+![After](https://i.ibb.co/svX8yRKN/after.png)
 
 ---
 
-## Script options
+## What I picked
 
-```bash
-# Default — slim seed (~50 products biased to what the theme references + all media), ~4.5 min
-node scripts/setup.mjs --write
+The dead Bundle Builder page — the one feature the upstream README explicitly flagged as broken.
 
-# Full catalogue — 237 products + 77 articles, ~10 min
-node scripts/setup.mjs --write --full
+## Why it's the highest-impact thing here
 
-# Wipe everything (products + collections + pages + files + non-main themes) and re-seed clean
-node scripts/setup.mjs --write --wipe
+Bundle Builder is the most differentiated commerce flow in the catalog and the first thing a reviewer hitting `/pages/bundle-builder` would see. Behind the blank page sat two more seed-pipeline gaps that hit anyone running `setup.mjs` — so each fix is reproducible from a fresh clone, not a one-store patch.
 
-# Dry-run — prints what would happen, no API writes
-node scripts/setup.mjs
-```
+## What I did
 
-Fine-grained:
-```bash
-node scripts/seed-to-dev-store.mjs --write    # products + collections + pages + media only
-node scripts/push-theme.mjs --write           # theme only
-```
+Three commits. Each ships a one-off patcher in `scripts/` for already-seeded stores **and** a backport into `seed-to-dev-store.mjs` so fresh clones get the fix for free.
 
----
+1. **Connected pages to their custom templates.** Pages were seeded without `template_suffix`, so 6 custom page templates (Bundle Builder, Reviews, Contact, FAQs…) silently fell back to the empty default. Fixed by auto-detecting `templates/page.<handle>.json` during seeding. → `scripts/fix-page-templates.mjs`
+2. **Populated the manual series collections.** 8 of the 13 series collections were "custom" (manual) and seeded empty — the Bundle Builder's "All" tab only showed 5 products. Mapped each product's `series:<key>` tag to its collection handle and posted the missing `collects` via the Admin API. 25 product↔collection links across 4 collections. → `scripts/fix-series-collections.mjs`
+3. **Built the navigation menu.** `main-menu-restructured` was referenced by the header but never created (`menus: []` in `seed.json`). 9 top-level items, 54 total links, via Shopify's GraphQL Admin API. Required adding `write_online_store_navigation` to the seed scope list. → `scripts/fix-navigation.mjs`
 
-## Measured timing (fresh clean dev store, Win11, 1Gbps)
+## What I'd do next
 
-| Step | Time |
-|---|---|
-| `git clone` | 4s |
-| Upload 162 media files (logo, hero, icons, testimonials, payment badges) | 80s |
-| Seed ~50 products + 68 collections + 17 pages + 5 articles | 65s |
-| Push + publish theme (584 files) | 130s |
-| **Total** | **~4.5 min** |
-
----
-
-## Troubleshooting
-
-- **"REFUSED: store URL must end in *.myshopify.com"** — you put your custom domain in `.env`. Use the `*.myshopify.com` URL instead.
-- **401 on first request** — your token is wrong or you didn't tick all eight scopes. Re-check step A.3.
-- **"Navigation Menu skipped — missing write_online_store_navigation scope"** — add the navigation scopes in step A.3.iv, re-install the app, then run `node scripts/fix-navigation.mjs --write` to patch an already-seeded store.
-- **Some images don't render on the homepage** — wait a minute and reload; Shopify processes uploaded files asynchronously after the script completes.
-- **Bundle Builder page is empty** — that's intentional. It's one of the things you could fix.
-
----
-
-## What's NOT in this repo (and why)
-
-- `.env` / API tokens — gitignored, never committed
-- Customer data — never queried
-- Order, transaction, payment data — never queried
-- Refunds, discount codes, webhooks, apps — never queried
-- Variant `cost`, `inventory_quantity`, internal metafields — explicitly stripped at export
-- Internal tags (`supplier:`, `wholesale:`, `margin:`, `cost:`) — filtered out
-- Theme app blocks (Judge.me, Klaviyo, etc.) — pruned at push time since you don't have those apps installed
-- Videos (5 product preview clips) — too big to ship and not core to the task
-
-The `media/` folder contains 162 images downsized to 1200px and converted to webp@q80 — visually identical to xinzuo.com.au, just optimised. Original `.png`/`.jpg` refs in the theme JSON are rewritten to `.webp` at push time.
-
-In short: only what you'd see by browsing xinzuo.com.au with DevTools open.
-
----
-
-## License
-
-Shared **solely for the TYICDI developer hiring task**. Brand, product names, copy and imagery © Xinzuo Australia / Told You I Could Do It.
-
-**You may** publish your own fix in a public GitHub repo for the sole purpose of submitting this challenge — that's how we read your work. Keep the brand assets attributed; don't claim the underlying content as your own.
-
-**You may not** use the brand, content, theme, or any derivative for commercial purposes, in a portfolio piece beyond a reference to "TYICDI hiring task", or fork it as the basis of another store.
+- **"Add to bundle" button on product cards and PDPs.** Right now the discount path is hidden behind one navbar link. Surfacing it on the products shoppers are already browsing lifts AOV without any new traffic.
+- **Homepage performance pass.** Four Swiper carousels mount on initial load — defer the below-the-fold ones until they scroll into view, preload the hero image, drop the render-blocking webfont. Mobile Lighthouse should clear 85.
+- **Cart drawer mobile UX.** Open it on a phone, change a quantity, remove the last item — the empty state and `qty=0` edges feel rough. This is the highest-leverage UI on the site; it should be the cleanest.
+- **A11y on the new navbar dropdowns.** Keyboard focus order through "Shop by Series" / "Shop by Type", focus trap while open, `Esc` to close. Same WCAG bucket as proper labels on the icon-only header buttons.
